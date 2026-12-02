@@ -110,8 +110,8 @@ input[type=file],video#cam{position:fixed;width:1px;height:1px;opacity:0;pointer
         <button class="chip" data-x="flip">Miroir</button>
         <button class="chip" data-x="fit">Recentrer</button>
         <button class="chip" data-x="rect">Modifier la fenêtre</button>
-        <button class="chip on" data-bd="hair">Bord fin</button>
-        <button class="chip" data-bd="none">Sans bord</button>
+        <button class="chip" data-bd="hair">Bord fin</button>
+        <button class="chip on" data-bd="none">Sans bord</button>
       </div>
       <label class="sl">Lumière<input type="range" id="lum" min="-50" max="50" value="0"></label>
       <label class="sl">Grain<input type="range" id="grain" min="0" max="100" value="20"></label>
@@ -137,7 +137,7 @@ const cv=$('cv'),ctx=cv.getContext('2d'),cam=$('cam');
 const MAXW=1440;
 const S={mode:'pick',paint:null,rect:null,ratio:null,avg:'#b08868',
   t:{x:0,y:0,s:1.25,r:0,flip:-1},facing:'user',stream:null,mic:true,ghost:false,
-  look:'orig',blend:.45,lum:0,grain:.2,border:'hair',timer:0,shot:'video',
+  look:'orig',blend:.45,lum:0,grain:.2,border:'none',timer:0,shot:'video',
   recording:false,rec:null,result:null};
 
 /* ---------- utilitaires ---------- */
