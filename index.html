@@ -97,9 +97,10 @@ input[type=file],video#cam{position:fixed;width:1px;height:1px;opacity:0;pointer
       <button class="chip" data-l="sepia">Sépia</button>
     </div>
     <label class="sl">Fondu<input type="range" id="blend" min="0" max="100" value="45"></label>
+    <label class="sl hide" id="seeRow">Tableau<input type="range" id="see" min="10" max="90" value="50"></label>
     <div class="shoot">
-      <button class="ib" id="ghostBtn" aria-label="Fantôme : voir la peinture en transparence">👁</button>
-      <button class="ib" id="timer" aria-label="Retardateur">0s</button>
+      <button class="ib" id="ghostBtn" aria-label="Tableau en transparence"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="12" height="12" rx="1.5"/><rect x="9" y="9" width="12" height="12" rx="1.5" stroke-dasharray="2.5 2"/></svg></button>
+      <button class="ib" id="timer" aria-label="Retardateur" style="flex-direction:column;gap:0;font-size:11px;line-height:1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg><b id="tval">off</b></button>
       <button class="big" id="shutter" aria-label="Enregistrer"><span></span></button>
       <button class="ib" id="mic" aria-label="Son">🎙</button>
       <button class="ib" id="more" aria-label="Plus de réglages">⋯</button>
@@ -136,7 +137,7 @@ const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d'),cam=$('cam');
 const MAXW=1440;
 const S={mode:'pick',paint:null,rect:null,ratio:null,avg:'#b08868',
-  t:{x:0,y:0,s:1.25,r:0,flip:-1},facing:'user',stream:null,mic:true,ghost:false,
+  t:{x:0,y:0,s:1.25,r:0,flip:-1},facing:'user',stream:null,mic:true,ghost:false,see:.5,
   look:'orig',blend:.45,lum:0,grain:.2,border:'none',timer:0,shot:'video',
   recording:false,rec:null,result:null};
 
@@ -206,13 +207,21 @@ function draw(){
     ctx.save();ctx.fillStyle='rgba(0,0,0,.5)';ctx.beginPath();ctx.rect(0,0,W,H);ctx.rect(r.x,r.y,r.w,r.h);ctx.fill('evenodd');
     const lw=Math.max(2,W/360);ctx.lineWidth=lw;ctx.strokeStyle='#fff';ctx.setLineDash([lw*4,lw*3]);ctx.strokeRect(r.x,r.y,r.w,r.h);ctx.setLineDash([]);
     ctx.fillStyle='#fff';corners().forEach(([x,y])=>{ctx.beginPath();ctx.arc(x,y,handleR()*.45,0,7);ctx.fill();});ctx.restore();return;}
+  const vw0=cam.videoWidth;
+  if(S.ghost&&!S.recording&&vw0){
+    /* Mode transparence : caméra plein cadre, peinture par-dessus en transparence */
+    const vh0=cam.videoHeight,t=S.t,s0=Math.max(r.w/vw0,r.h/vh0)*t.s;
+    ctx.fillStyle='#111';ctx.fillRect(0,0,W,H);
+    ctx.save();ctx.translate(r.x+r.w/2+t.x,r.y+r.h/2+t.y);ctx.rotate(t.r);ctx.scale(s0*t.flip,s0);ctx.drawImage(cam,-vw0/2,-vh0/2);ctx.restore();
+    ctx.globalAlpha=S.see;ctx.drawImage(S.paint,0,0);ctx.globalAlpha=1;
+    const lw=Math.max(2,W/360);ctx.save();ctx.lineWidth=lw;ctx.strokeStyle='#fff';ctx.setLineDash([lw*4,lw*3]);ctx.strokeRect(r.x,r.y,r.w,r.h);ctx.restore();
+    return;}
   ctx.save();ctx.beginPath();ctx.rect(r.x,r.y,r.w,r.h);ctx.clip();
   ctx.fillStyle='#1a1a1a';ctx.fillRect(r.x,r.y,r.w,r.h);
   const vw=cam.videoWidth,vh=cam.videoHeight;
   if(vw){const t=S.t,base=Math.max(r.w/vw,r.h/vh),s=base*t.s;
     ctx.save();ctx.translate(r.x+r.w/2+t.x,r.y+r.h/2+t.y);ctx.rotate(t.r);ctx.scale(s*t.flip,s);ctx.drawImage(cam,-vw/2,-vh/2);ctx.restore();
     fx(ctx,r);}
-  if(S.ghost&&!S.recording){ctx.globalAlpha=.4;ctx.drawImage(S.paint,r.x,r.y,r.w,r.h,r.x,r.y,r.w,r.h);ctx.globalAlpha=1;}
   ctx.restore();
   if(S.border==='hair'){ctx.save();ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=Math.max(1,W/700);ctx.strokeRect(r.x,r.y,r.w,r.h);ctx.restore();}
 }
@@ -265,8 +274,10 @@ document.querySelectorAll('#looks .chip').forEach(c=>c.onclick=()=>{
 $('blend').oninput=e=>S.blend=e.target.value/100;
 $('lum').oninput=e=>S.lum=+e.target.value;
 $('grain').oninput=e=>S.grain=e.target.value/100;
-$('ghostBtn').onclick=()=>{S.ghost=!S.ghost;$('ghostBtn').classList.toggle('on',S.ghost);flash(S.ghost?'Fantôme : aligne ta bouche sur celle du tableau':'Fantôme masqué');};
-$('timer').onclick=()=>{S.timer=S.timer===0?3:S.timer===3?10:0;$('timer').textContent=S.timer+'s';$('timer').classList.toggle('on',S.timer>0);};
+$('ghostBtn').onclick=()=>{S.ghost=!S.ghost;$('ghostBtn').classList.toggle('on',S.ghost);$('seeRow').classList.toggle('hide',!S.ghost);
+  flash(S.ghost?'Transparence : aligne tout ton visage sur le tableau, puis désactive-la':'Transparence désactivée');};
+$('see').oninput=e=>S.see=e.target.value/100;
+$('timer').onclick=()=>{S.timer=S.timer===0?3:S.timer===3?10:0;$('tval').textContent=S.timer?S.timer+'s':'off';flash(S.timer?'Retardateur : '+S.timer+' secondes':'Retardateur désactivé');$('timer').classList.toggle('on',S.timer>0);};
 $('more').onclick=()=>{$('extra').classList.toggle('hide');$('more').classList.toggle('on');};
 document.querySelectorAll('#borders .chip').forEach(c=>c.onclick=()=>{
   const x=c.dataset.x;
